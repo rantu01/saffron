@@ -5,7 +5,7 @@ import { creditUserBalance, getUserByUid } from "@/lib/userModel";
 import { createBalanceLog } from "@/lib/balanceLog";
 import { roundCurrency } from "@/lib/taskModel";
 import { getActiveComboTask } from "@/lib/comboTaskModel";
-import { getDailyLimitStatus, markSetCompletedToday } from "@/lib/taskSetModel";
+import { markSetCompletedToday } from "@/lib/taskSetModel";
 import { evaluateVipEligibility, getVipTaskConfig, getVipTasksPerSet } from "@/lib/vipModel";
 import { requireFirebaseAuth } from "@/lib/apiAuth";
 
@@ -93,17 +93,6 @@ export async function POST(request) {
     const user = await getUserByUid(uid);
     if (!user) {
       return NextResponse.json({ success: false, message: "User not found" }, { status: 404 });
-    }
-
-    // Daily task limit: a user may complete at most DAILY_SET_LIMIT full sets per
-    // day. Block starting/completing further tasks once the limit is reached.
-    const dailyLimit = await getDailyLimitStatus(uid);
-    if (dailyLimit.reached) {
-      return NextResponse.json({
-        success: false,
-        dailyLimitReached: true,
-        message: "Try again in 24 hours.",
-      }, { status: 400 });
     }
 
     const userDebt = Number(user.comboDebt || 0);

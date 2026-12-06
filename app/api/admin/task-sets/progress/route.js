@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
-import { getDailyLimitStatus } from "@/lib/taskSetModel";
+
 import { requireFirebaseAuth, ApiError } from "@/lib/apiAuth";
 import { normalizeRole } from "@/lib/roles";
 
@@ -33,8 +33,6 @@ export async function GET(request) {
       .sort({ setNumber: -1 })
       .toArray();
 
-    const dailyLimit = await getDailyLimitStatus(uid);
-
     const enrichedSets = taskSets.map((s) => {
       const total = Number(s.totalTasks || 0);
       const completed = Number(s.completedTasks || 0);
@@ -46,7 +44,7 @@ export async function GET(request) {
       };
     });
 
-    return NextResponse.json({ success: true, taskSets: enrichedSets, dailyLimit });
+    return NextResponse.json({ success: true, taskSets: enrichedSets });
   } catch (error) {
     const status =
       error instanceof Error && "status" in error && typeof error.status === "number"

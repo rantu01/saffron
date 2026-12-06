@@ -114,35 +114,7 @@ export async function POST(request) {
       .findOne({ uid: assigneeUid }, { sort: { setNumber: -1 } });
     const nextSetNumber = (lastSet?.setNumber || 0) + 1;
 
-    // Resolve the daily group limit from the user's VIP level (centralized config),
-    // falling back to the approved VIP matrix default.
-    let dailyGroupLimit = 3;
-    try {
-      const assigneeUser = await db.collection("users").findOne({ uid: assigneeUid }, { projection: { vipLevel: 1 } });
-      const { getVipTaskConfig } = await import("@/lib/vipModel");
-      const cfg = await getVipTaskConfig(Number(assigneeUser?.vipLevel || 1));
-      if (cfg && cfg.dailyGroupLimit) dailyGroupLimit = Number(cfg.dailyGroupLimit);
-    } catch (e) {}
-    const DAILY_GROUP_LIMIT = dailyGroupLimit;
-    const startOfToday = new Date();
-    startOfToday.setHours(0, 0, 0, 0);
 
-    const assignedToday = await db
-      .collection("groupAssignments")
-      .countDocuments({ assigneeUid, assignedAt: { $gte: startOfToday } });
-
-    if (assignedToday >= DAILY_GROUP_LIMIT && !body.force) {
-      return NextResponse.json(
-        {
-          success: false,
-          needsConfirmation: true,
-          assignedToday,
-          dailyLimit: DAILY_GROUP_LIMIT,
-          message: `You have already assigned ${DAILY_GROUP_LIMIT} task groups to this user today. Do you want to continue assigning additional groups?`,
-        },
-        { status: 200 }
-      );
-    }
 
     const combinationPositions = generateCombinationPositions();
     const now = new Date();
@@ -204,10 +176,6 @@ export async function POST(request) {
       assignedAt: now,
     });
 
-    const updatedAssignedToday = await db
-      .collection("groupAssignments")
-      .countDocuments({ assigneeUid, assignedAt: { $gte: startOfToday } });
-
     try {
       await createActivityLog({
         actorUid: authContext.uid,
@@ -232,8 +200,6 @@ export async function POST(request) {
       tasks: insertedTasks,
       createdCount: insertedTasks.length,
       groupName: group.name,
-      assignedToday: updatedAssignedToday,
-      dailyLimit: DAILY_GROUP_LIMIT,
     });
   } catch (error) {
     const status =

@@ -3,7 +3,7 @@ import clientPromise from "@/lib/mongodb";
 import { initializeUserTaskSet } from "@/lib/taskSetModel";
 import { buildTaskFinancialProfile, generateCombinationPositions, roundCurrency } from "@/lib/taskModel";
 import { getComboConfig, createStageComboTask, isEligibleForFirstCombo, isEligibleForSecondCombo, getComboPositions, generateNormalTaskAmount } from "@/lib/comboTaskModel";
-import { getDailyLimitStatus } from "@/lib/taskSetModel";
+
 import { getVipTaskConfig } from "@/lib/vipModel";
 import { requireFirebaseAuth } from "@/lib/apiAuth";
 
@@ -24,18 +24,6 @@ export async function POST(request) {
     const user = await db.collection("users").findOne({ uid });
     if (!user) {
       return NextResponse.json({ success: false, message: "User not found" }, { status: 404 });
-    }
-
-    // Daily task limit: block assigning a new set once the user has completed
-    // DAILY_SET_LIMIT full sets earlier today.
-    const dailyLimit = await getDailyLimitStatus(uid);
-    if (dailyLimit.reached) {
-      return NextResponse.json({
-        success: true,
-        assigned: false,
-        dailyLimitReached: true,
-        message: "Try again in 24 hours.",
-      });
     }
 
     const userBalance = Number(user.availableBalance || 0);

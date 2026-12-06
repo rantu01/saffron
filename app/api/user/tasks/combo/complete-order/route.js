@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
 import { completeComboOrder, creditComboCommission } from "@/lib/comboTaskModel";
-import { getDailyLimitStatus, markSetCompletedToday } from "@/lib/taskSetModel";
+import { markSetCompletedToday } from "@/lib/taskSetModel";
 import { evaluateVipEligibility, getVipTasksPerSet } from "@/lib/vipModel";
 import { requireFirebaseAuth } from "@/lib/apiAuth";
 
@@ -58,16 +58,6 @@ export async function POST(request) {
         });
 
         if (taskEntry && taskEntry.status !== "completed") {
-          // Enforce the daily set limit before counting this set as complete.
-          const dailyLimit = await getDailyLimitStatus(uid);
-          if (dailyLimit.reached) {
-            return NextResponse.json({
-              success: false,
-              dailyLimitReached: true,
-              message: "Try again in 24 hours.",
-            }, { status: 400 });
-          }
-
           // A combo with N orders advances the user past every position it
           // occupies (combo.position .. combo.position + N - 1) instead of a
           // single position, so the next available task follows the combo.

@@ -19,8 +19,6 @@ export default function UserTasksPage() {
   const [loadError, setLoadError] = useState("");
   const [isAutoAssigning, setIsAutoAssigning] = useState(false);
   const [noGroupsAvailable, setNoGroupsAvailable] = useState(false);
-  const [dailyLimitReached, setDailyLimitReached] = useState(false);
-  const [dailyLimitMessage, setDailyLimitMessage] = useState("");
   const [userBalance, setUserBalance] = useState(0);
   const [frozenBalance, setFrozenBalance] = useState(0);
   const [vipLevel, setVipLevel] = useState(1);
@@ -150,13 +148,7 @@ export default function UserTasksPage() {
         setSetProgress(null);
       }
 
-      if (progressData?.success && progressData.dailyLimit?.reached) {
-        setDailyLimitReached(true);
-        setDailyLimitMessage(progressData.dailyLimit.message || "Try again in 24 hours.");
-      } else {
-        setDailyLimitReached(false);
-        setDailyLimitMessage("");
-      }
+
 
       return { tasks, sets };
     } catch (err) {
@@ -223,14 +215,6 @@ export default function UserTasksPage() {
   const handleStartTask = () => {
     if (isAllComplete) return;
     if (submittingRef.current) return;
-    if (dailyLimitReached) {
-      Swal.fire({
-        icon: "info",
-        title: "Try again in 24 hours.",
-        text: dailyLimitMessage || "Try again in 24 hours.",
-      });
-      return;
-    }
 
     // Block starting a new task while a previously started (but unsubmitted)
     // task is held in Frozen Balance. The user must submit pending tasks first.
@@ -584,12 +568,7 @@ export default function UserTasksPage() {
                   </div>
                 </div>
 
-            {dailyLimitReached ? (
-              <div className="text-center">
-                <p className="text-sm font-bold text-amber-600">Try again in 24 hours.</p>
-                <p className="text-[10px] text-slate-500 mt-0.5">{dailyLimitMessage || "Try again in 24 hours."}</p>
-              </div>
-            ) : noGroupsAvailable ? (
+            {noGroupsAvailable ? (
               <div className="text-center">
                 <p className="text-sm font-bold text-slate-900">No tasks available now</p>
                 <p className="text-[10px] text-slate-500">Please try again later.</p>
@@ -646,7 +625,7 @@ export default function UserTasksPage() {
                     <p className="text-[9px] text-amber-500 mt-0.5">Submit this Combined Task from Pending Tasks.</p>
                   </>
                 )}
-                {!nextTask && !isAutoAssigning && !noGroupsAvailable && !dailyLimitReached && (
+                {!nextTask && !isAutoAssigning && !noGroupsAvailable && (
                   <p className="text-[10px] text-slate-400 mt-0.5">
                     No pending tasks available.
                   </p>
@@ -654,7 +633,7 @@ export default function UserTasksPage() {
               </div>
             )}
 
-            {!isAllComplete && nextTask && !noGroupsAvailable && !dailyLimitReached && (
+            {!isAllComplete && nextTask && !noGroupsAvailable && (
               nextTask.isComboTask ? (
                 <button
                   onClick={() => window.location.href = "/user-dashboard/records"}
